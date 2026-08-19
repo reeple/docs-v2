@@ -1,0 +1,108 @@
+{
+  "$schema": "https://mintlify.com/docs.json",
+  "theme": "mint",
+  "name": "Reeple Checkout",
+  "colors": {
+    "primary": "#2563eb",
+    "light": "#60a5fa",
+    "dark": "#1d4ed8"
+  },
+  "logo": {
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
+  },
+  "favicon": "/favicon.svg",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["index", "quickstart"]
+          },
+          {
+            "group": "Integration Guide",
+            "pages": [
+              "encryption",
+              "order-lifecycle",
+              "payment-methods",
+              "currencies",
+              "callbacks-and-verification",
+              "sandbox-testing"
+            ]
+          },
+          {
+            "group": "Help",
+            "pages": ["troubleshooting"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "api-reference/authentication",
+              "api-reference/statuses",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Orders",
+            "pages": [
+              "api-reference/orders/overview",
+              "api-reference/orders/create-order",
+              "api-reference/orders/pay-order",
+              "api-reference/orders/get-order-status",
+              "api-reference/orders/get-order-fee",
+              "api-reference/orders/save-card",
+              "api-reference/orders/track-event"
+            ]
+          },
+          {
+            "group": "Payment Methods",
+            "pages": [
+              "api-reference/payments/pay-with-card",
+              "api-reference/payments/pay-with-bank-transfer",
+              "api-reference/payments/pay-with-ussd"
+            ]
+          },
+          {
+            "group": "Banks",
+            "pages": ["api-reference/banks/list-banks"]
+          },
+          {
+            "group": "Payment Links",
+            "pages": [
+              "api-reference/payment-links/fetch-payment-link",
+              "api-reference/payment-links/get-payment-keys"
+            ]
+          },
+          {
+            "group": "Tokenized Charge",
+            "pages": ["api-reference/tokenized/tokenized-charge"]
+          },
+          {
+            "group": "Verification",
+            "pages": ["api-reference/verification/verify-order"]
+          },
+          {
+            "group": "Refunds",
+            "pages": [
+              "api-reference/refunds/create-refund",
+              "api-reference/refunds/list-refunds",
+              "api-reference/refunds/list-chargebacks"
+            ]
+          },
+          {
+            "group": "Utility",
+            "pages": ["api-reference/utility/ping"]
+          }
+        ]
+      }
+    ]
+  },
+  "footer": { "socials": {} }
+}

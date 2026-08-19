@@ -1,0 +1,75 @@
+---
+title: Introduction
+description: Accept card, bank transfer and USSD payments through the Reeple Checkout API
+---
+
+The Reeple Checkout API lets you collect payments in multiple currencies through whichever
+method your customer prefers — card, bank transfer, USSD, or pay-with-bank-account. You build
+the payment experience; Reeple handles authorisation, settlement, and status.
+
+All requests go to a single base URL:
+
+```
+https://api-v4.reeple.ai
+```
+
+<Info>
+  Request bodies are **encrypted with RSA** before they are sent. This is not optional — every
+  order endpoint expects an encrypted envelope. Read [Encryption](/encryption) before writing
+  any integration code.
+</Info>
+
+## The three operations
+
+A completed payment is always the same three steps.
+
+<Steps>
+  <Step title="Create the order">
+    Send the customer details, the amount, the currency and your own unique reference. Reeple
+    returns the order — including its status and the payment options available for that
+    currency. See [Create an order](/api-reference/orders/create-order).
+  </Step>
+  <Step title="Pay the order">
+    The customer picks a method. You send the method-specific details (card, bank code, and so
+    on) for the order reference. See [Pay an order](/api-reference/orders/pay-order).
+  </Step>
+  <Step title="Verify the payment status">
+    A success response from step 2 **does not** mean the money has moved — most methods route
+    the customer through an authentication or confirmation step first. Poll
+    [Get order status](/api-reference/orders/get-order-status) until `isFinalStatus` is `true`.
+  </Step>
+</Steps>
+
+<Warning>
+  Never treat the response to *Pay an order* as proof of payment. Card payments go through 3-D
+  Secure; bank transfers wait on a bank notification. Only a final status from step 3 — or a
+  server-side [Verify an order](/api-reference/verification/verify-order) call with your secret
+  key — is authoritative.
+</Warning>
+
+## Two keys, two audiences
+
+| Key | Header | Used for |
+|---|---|---|
+| Public key | `api-key` | Creating and paying orders, fees, status, banks, events |
+| Secret key | `api-key` | Verifying an order, refunds, chargebacks, tokenized charges |
+
+Both travel in the same `api-key` header — the endpoint determines which one is expected. See
+[Authentication](/api-reference/authentication).
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    A complete create, pay and verify cycle you can run against sandbox right now.
+  </Card>
+  <Card title="Encryption" icon="lock" href="/encryption">
+    RSA payload encryption, with working code in four languages.
+  </Card>
+  <Card title="Order lifecycle" icon="arrows-rotate" href="/order-lifecycle">
+    Every status an order moves through, and when to stop polling.
+  </Card>
+  <Card title="API reference" icon="code" href="/api-reference/authentication">
+    Every endpoint, request body and response shape.
+  </Card>
+</CardGroup>

@@ -1,0 +1,1033 @@
+{
+  "info": {
+    "_postman_id": "802d7eaf-e5b1-544a-b7b5-181fde9d9b20",
+    "name": "Reeple Checkout API",
+    "description": "The Reeple Checkout API \u2014 collect payments by card, bank transfer or USSD.\n\n**Base URL:** `https://api-v4.reeple.ai` (the `baseUrl` environment variable)\n\n## Before you start\n\nSet three values in the `Reeple Checkout API` environment:\n\n| Variable | What it is |\n|---|---|\n| `publicKey` | Authenticates checkout operations |\n| `secretKey` | Authenticates verification, refunds and tokenized charges |\n| `reference` | Your own unique order reference \u2014 change it for each new order |\n\n## Encryption\n\nMost request bodies are **RSA-encrypted** (RSA/ECB/PKCS#1 v1.5, base64 output) and sent as `{ \"data\": \"<ciphertext>\" }`.\n\nEach encrypted request is paired with a `Sample Payload to encrypt` request showing the **plaintext** body. On sandbox, send that to `/charge/data/encrypt`, copy `data` from the response into the `encryptedData` variable, then run the real request.\n\n`/charge/data/encrypt` **does not exist in production** \u2014 implement encryption yourself before going live.\n\n## The three operations\n\n1. **Create Order** \u2014 customer, amount, currency and your reference.\n2. **Pay Order** \u2014 the customer's chosen method.\n3. **Verify Payment Status** \u2014 poll until final. A success response from step 2 does **not** mean the payment succeeded.\n\n## Authentication\n\nCollection-level auth sends `api-key: {{publicKey}}`. The Tokenize Charge, Verify Order and Refund Order folders override this with `{{secretKey}}`.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apikey",
+    "apikey": [
+      {
+        "key": "key",
+        "value": "api-key"
+      },
+      {
+        "key": "value",
+        "value": "{{publicKey}}"
+      },
+      {
+        "key": "in",
+        "value": "header"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Status code is 2xx\", function () {",
+          "    pm.response.to.be.success;",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Checkout service",
+      "item": [
+        {
+          "name": "Create Order",
+          "item": [
+            {
+              "name": "Sample Payload to encrypt",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/data/encrypt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "data",
+                    "encrypt"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"customer\": {\n        \"firstname\": \"Ada\",\n        \"lastname\": \"Lovelace\",\n        \"mobile\": \"+2348158200000\",\n        \"country\": \"NG\",\n        \"email\": \"ada@example.com\"\n    },\n    \"order\": {\n        \"amount\": 500,\n        \"reference\": \"{{reference}}\",\n        \"description\": \"Order #0001\",\n        \"currency\": \"NGN\"\n    },\n    \"payment\": {\n        \"RedirectUrl\": \"https://yourdomain.com/payment/callback\"\n    },\n    \"paymentMeta\": {\n        \"ipAddress\": \"127.0.0.1\",\n        \"UserAgent\": \"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)\"\n    }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext create-order payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+              },
+              "response": []
+            },
+            {
+              "name": "Create Order Api Request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/create",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "create"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Creates an order and returns the payment options available for its currency.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `data` | String | **Required.** The RSA-encrypted create-order payload. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Pay Order",
+          "item": [
+            {
+              "name": "Sample Pay With Card",
+              "item": [
+                {
+                  "name": "3DS Sample Payload to encrypt",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/charge/data/encrypt",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "charge",
+                        "data",
+                        "encrypt"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"paymentoption\": \"C\",\n    \"card\": {\n        \"cardnumber\": \"5346712000061350\",\n        \"expirymonth\": \"03\",\n        \"expiryyear\": \"28\",\n        \"cvv\": \"573\"\n    }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext 3-D Secure card payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "3DS to save card for customer",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/charge/data/encrypt",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "charge",
+                        "data",
+                        "encrypt"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"paymentoption\": \"C\",\n    \"country\": \"NG\",\n    \"card\": {\n        \"cardnumber\": \"5346713000061350\",\n        \"expirymonth\": \"06\",\n        \"expiryyear\": \"26\",\n        \"cvv\": \"049\",\n        \"saveCard\": true\n    }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext card payload that saves the card on success** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2DS - NOAUTH Sample Payload to encrypt",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/charge/data/encrypt",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "charge",
+                        "data",
+                        "encrypt"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"paymentoption\": \"C\",\n    \"country\": \"NG\",\n    \"card\": {\n        \"cardnumber\": \"5346712100061350\",\n        \"expirymonth\": \"10\",\n        \"expiryyear\": \"27\",\n        \"cvv\": \"123\",\n        \"authOption\": \"NOAUTH\"\n    }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext no-authentication card payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+                  },
+                  "response": []
+                },
+                {
+                  "name": "2D Charge With Saved Card",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/charge/data/encrypt",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "charge",
+                        "data",
+                        "encrypt"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"paymentoption\": \"C\",\n    \"country\": \"NG\",\n    \"card\": {\n        \"savedCardId\": 1\n    }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext saved-card payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Sample Pay With Bank Transfer",
+              "item": [
+                {
+                  "name": "pay with bank transfer",
+                  "request": {
+                    "method": "POST",
+                    "header": [
+                      {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                      }
+                    ],
+                    "url": {
+                      "raw": "{{baseUrl}}/charge/data/encrypt",
+                      "host": [
+                        "{{baseUrl}}"
+                      ],
+                      "path": [
+                        "charge",
+                        "data",
+                        "encrypt"
+                      ]
+                    },
+                    "body": {
+                      "mode": "raw",
+                      "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"paymentoption\": \"bank-transfer\",\n    \"country\": \"NG\",\n    \"BankTransfer\": {\n        \"bankcode\": \"00017\"\n    }\n}",
+                      "options": {
+                        "raw": {
+                          "language": "json"
+                        }
+                      }
+                    },
+                    "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext bank-transfer payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+                  },
+                  "response": []
+                }
+              ]
+            },
+            {
+              "name": "Pay Order Api Request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/pay",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "pay"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Submits a payment for an existing order.\n\nA success response means the payment was **accepted for processing**, not that it succeeded. Poll Get Order Status until `isFinalStatus` is `true`.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `data` | String | **Required.** The RSA-encrypted method-specific payload. |\n\n**Optional header**\n\n| Header | Description |\n|---|---|\n| `x-reeple-callback-url` | Absolute http(s) URL the customer returns to after payment. |"
+              },
+              "response": []
+            }
+          ],
+          "description": "After completing the pay-order request, keep polling Get Order Status / Verify Order to know when the order's status changes, so the customer can be notified of a successful payment.\n\nIf the status has not changed after about 5 minutes, treat the order as pending \u2014 the customer is notified once the transaction completes."
+        },
+        {
+          "name": "Get Order Status",
+          "item": [
+            {
+              "name": "Sample Payload to encrypt",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/data/encrypt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "data",
+                    "encrypt"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"reference\": \"{{reference}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext order-status payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+              },
+              "response": []
+            },
+            {
+              "name": "Order status Api Request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/status",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "status"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns the current state of an order and every payment attempt against it.\n\nPoll until `data.isFinalStatus` is `true`.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `data` | String | **Required.** The RSA-encrypted `{ \"reference\": \"...\" }` payload. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Save Card After Charge",
+          "item": [
+            {
+              "name": "Sample Payload to encrypt",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/data/encrypt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "data",
+                    "encrypt"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"reference\": \"{{reference}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext save-card payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+              },
+              "response": []
+            },
+            {
+              "name": "Save Card Api Request",
+              "request": {
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/save-card",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "save-card"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Saves the card used on a completed order so the customer can reuse it.\n\nThe only `PATCH` endpoint in the API.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `data` | String | **Required.** The RSA-encrypted `{ \"reference\": \"...\" }` payload. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Get Order Fee",
+          "item": [
+            {
+              "name": "Sample Encrypt Order fee",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/data/encrypt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "data",
+                    "encrypt"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"amount\": 100,\n    \"paymentoption\": \"C\",\n    \"currency\": \"NGN\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext order-fee payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+              },
+              "response": []
+            },
+            {
+              "name": "Get fee Api Request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/fee",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "fee"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Calculates what a customer will be charged for an amount, currency and payment method. Fees are added on top of the order amount.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `data` | String | **Required.** The RSA-encrypted fee payload. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Track event",
+          "item": [
+            {
+              "name": "Sample Encrypt Payload",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/data/encrypt",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "data",
+                    "encrypt"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"eventname\": \"CARD-ENTERED\",\n    \"orderreference\": \"{{reference}}\",\n    \"meta\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Sandbox-only helper that encrypts a payload for you.\n\nThis is the **plaintext track-event payload** \u2014 send it here, then take `data` from the response and use it as the `data` field of the real request.\n\n**Not available in production.** Implement RSA encryption yourself before going live."
+              },
+              "response": []
+            },
+            {
+              "name": "Track event Api request",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/event/track",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "event",
+                    "track"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"Data\": \"{{encryptedData}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Records a customer-behaviour event against an order, for analytics and fraud signals. Never changes the order's state.\n\n**Note:** the envelope key here is capitalised \u2014 `Data`, not `data`.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `Data` | String | **Required.** The RSA-encrypted event payload. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Banks",
+          "item": [
+            {
+              "name": "Get All banks",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/banks",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "banks"
+                  ]
+                },
+                "description": "Returns every supported bank. Omit `paymentmethod` for the full list."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Banks for USSD",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/banks?paymentmethod=ussd",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "banks"
+                  ],
+                  "query": [
+                    {
+                      "key": "paymentmethod",
+                      "value": "ussd"
+                    }
+                  ]
+                },
+                "description": "Banks with USSD enabled. Use each bank's `ussdBankCode`, not `bankCode`.\n\nMay return an empty `data` array if USSD is not enabled for your account."
+              },
+              "response": []
+            },
+            {
+              "name": "Get Banks for Bank transfer",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/banks?paymentmethod=bank-transfer",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "banks"
+                  ],
+                  "query": [
+                    {
+                      "key": "paymentmethod",
+                      "value": "bank-transfer"
+                    }
+                  ]
+                },
+                "description": "Banks available for bank transfer. Use each bank's `bankCode` as `BankTransfer.bankcode` on a pay-order request."
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Payment links",
+          "item": [
+            {
+              "name": "Fetch Payment link",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/paymentlink/info?reference={{paymentLinkReference}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "paymentlink",
+                    "info"
+                  ],
+                  "query": [
+                    {
+                      "key": "reference",
+                      "value": "{{paymentLinkReference}}"
+                    }
+                  ]
+                },
+                "description": "Looks up the order and merchant details behind a payment link.\n\nA payment-link reference is **not** an order reference.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `reference` | String | **Required.** The payment-link reference. |"
+              },
+              "response": []
+            },
+            {
+              "name": "Get Payment Keys",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/paymentlink/get-keys",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "paymentlink",
+                    "get-keys"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"reference\": \"{{paymentLinkReference}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Returns the keys needed to process a payment against a payment link, including the RSA public encryption key.\n\nPlain JSON \u2014 not encrypted.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `reference` | String | **Required.** The payment-link reference. |"
+              },
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Tokenize Charge with Sec key",
+          "item": [
+            {
+              "name": "Tokenize Charge",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/card/tokenized/pay",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "card",
+                    "tokenized",
+                    "pay"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"customer\": {\n        \"firstname\": \"Ada\",\n        \"lastname\": \"Lovelace\",\n        \"mobile\": \"+2348158200000\",\n        \"country\": \"NG\",\n        \"email\": \"ada@example.com\"\n    },\n    \"order\": {\n        \"amount\": 2,\n        \"reference\": \"{{reference}}\",\n        \"description\": \"Pay\",\n        \"currency\": \"NGN\"\n    },\n    \"payment\": {\n        \"RedirectUrl\": \"https://yourdomain.com/payment/callback\"\n    },\n    \"authorization\": {\n        \"cardToken\": \"{{cardToken}}\"\n    }\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Creates and charges an order in one call using a stored card token \u2014 the off-session path for subscriptions and repeat billing.\n\nPlain JSON \u2014 not encrypted. Authenticates with the **secret key**."
+              },
+              "response": []
+            }
+          ],
+          "auth": {
+            "type": "apikey",
+            "apikey": [
+              {
+                "key": "key",
+                "value": "api-key"
+              },
+              {
+                "key": "value",
+                "value": "{{secretKey}}"
+              },
+              {
+                "key": "in",
+                "value": "header"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Verify Order with Sec key",
+          "item": [
+            {
+              "name": "verify status",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/verify",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "verify"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"reference\": \"{{reference}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "The authoritative answer to whether an order was paid. Call from your backend before fulfilling.\n\nPlain JSON \u2014 not encrypted. Authenticates with the **secret key**.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `reference` | String | **Required.** The order reference. |"
+              },
+              "response": []
+            }
+          ],
+          "auth": {
+            "type": "apikey",
+            "apikey": [
+              {
+                "key": "key",
+                "value": "api-key"
+              },
+              {
+                "key": "value",
+                "value": "{{secretKey}}"
+              },
+              {
+                "key": "in",
+                "value": "header"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Refund Order with Sec key",
+          "item": [
+            {
+              "name": "Refund order",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/refund",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "refund"
+                  ]
+                },
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n    \"reference\": \"{{reference}}\",\n    \"reason\": \"Customer cancelled the order\",\n    \"amount\": \"\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "description": "Refunds a settled order back to its original payment instrument.\n\n**Parameters**\n\n| Field | Type | Description |\n|---|---|---|\n| `reference` | String | **Required.** The order to refund. |\n| `reason` | String | **Required.** Why the refund is being issued. |\n| `amount` | Number | Optional. Partial amount; omit to refund in full. |"
+              },
+              "response": []
+            },
+            {
+              "name": "Get refunds",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/refunds/all?Id={{refundId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "refunds",
+                    "all"
+                  ],
+                  "query": [
+                    {
+                      "key": "Id",
+                      "value": "{{refundId}}"
+                    }
+                  ]
+                },
+                "description": "Returns refunds issued against your orders. Omit `Id` to list all.\n\n**Note:** the parameter is `Id`, capitalised."
+              },
+              "response": []
+            },
+            {
+              "name": "Get chargebacks",
+              "request": {
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/charge/order/chargebacks/all",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "charge",
+                    "order",
+                    "chargebacks",
+                    "all"
+                  ]
+                },
+                "description": "Returns chargebacks raised against your orders \u2014 refunds forced by the customer's bank. There is no webhook for these; poll on a schedule."
+              },
+              "response": []
+            }
+          ],
+          "auth": {
+            "type": "apikey",
+            "apikey": [
+              {
+                "key": "key",
+                "value": "api-key"
+              },
+              {
+                "key": "value",
+                "value": "{{secretKey}}"
+              },
+              {
+                "key": "in",
+                "value": "header"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Ping",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/charge/ping",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "charge",
+                "ping"
+              ]
+            },
+            "description": "Health check. Confirms the API is reachable and your key is accepted."
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://api-v4.reeple.ai"
+    },
+    {
+      "key": "reference",
+      "value": ""
+    },
+    {
+      "key": "encryptedData",
+      "value": ""
+    },
+    {
+      "key": "paymentLinkReference",
+      "value": ""
+    },
+    {
+      "key": "cardToken",
+      "value": ""
+    },
+    {
+      "key": "refundId",
+      "value": ""
+    }
+  ]
+}
